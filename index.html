@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RainCast — Weather Forecast &amp; Rain Prediction</title>
+  <meta name="description" content="Focused real-time weather forecast, rain prediction, past 30-day rain analysis, and Chhattisgarh detailed rainfall recognition." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+  />
+  <link rel="stylesheet" href="styles.css" />
+  <script
+    src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"
+    crossorigin=""
+    defer
+  ></script>
+  <script src="weather-icons.js" defer></script>
+  <script src="chhattisgarh-data.js" defer></script>
+  <script src="rain-chart.js" defer></script>
+  <script src="past-month-chart.js" defer></script>
+  <script src="radar-map.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="ambient-glow" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <a href="#top" class="brand" id="brandHome" aria-label="RainCast Home">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none">
+            <path
+              d="M16 3C16 3 6.5 13.7 6.5 20.1C6.5 25.35 10.75 29.5 16 29.5C21.25 29.5 25.5 25.35 25.5 20.1C25.5 13.7 16 3 16 3Z"
+              stroke="url(#dropStroke)"
+              stroke-width="2.4"
+              fill="url(#dropFill)"
+            />
+            <path
+              d="M12.2 19.6C12.2 22.1 13.9 24.1 16 24.7"
+              stroke="#7DD3FC"
+              stroke-width="2"
+              stroke-linecap="round"
+            />
+            <defs>
+              <linearGradient id="dropStroke" x1="6" y1="3" x2="26" y2="29" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#38BDF8" />
+                <stop offset="1" stop-color="#6366F1" />
+              </linearGradient>
+              <linearGradient id="dropFill" x1="16" y1="3" x2="16" y2="29" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#38BDF8" stop-opacity="0.28" />
+                <stop offset="1" stop-color="#0EA5E9" stop-opacity="0.08" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </span>
+        <span class="brand-text">RainCast</span>
+      </a>
+
+      <div class="search-wrap" role="search">
+        <div class="search-pill">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2" />
+            <path d="M20 20L16.2 16.2" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+          <input
+            id="citySearchInput"
+            type="search"
+            placeholder="Search city or Chhattisgarh district (Raipur, Bilaspur, Bastar)..."
+            aria-label="Search city or Chhattisgarh district"
+            autocomplete="off"
+          />
+          <button
+            type="button"
+            id="cgQuickBtn"
+            class="cg-quick-btn"
+            title="Jump to Chhattisgarh Spotlight (Raipur)"
+            aria-label="Jump to Chhattisgarh Spotlight"
+          >
+            CG
+          </button>
+          <button
+            type="button"
+            id="gpsLocationBtn"
+            class="gps-btn"
+            title="Use current GPS location"
+            aria-label="Use current GPS location"
+          >
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="3.5" stroke="currentColor" stroke-width="2" />
+              <path d="M12 2V5M12 19V22M2 12H5M19 12H22" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              <circle cx="12" cy="12" r="7.5" stroke="currentColor" stroke-width="1.6" stroke-opacity="0.65" />
+            </svg>
+          </button>
+        </div>
+        <ul id="searchResults" class="search-dropdown hidden" role="listbox" aria-label="City suggestions"></ul>
+      </div>
+
+      <div class="header-controls">
+        <div class="segmented-pill" role="group" aria-label="Temperature unit">
+          <button type="button" class="seg-btn active" data-temp-unit="C" id="unitCBtn">°C</button>
+          <span class="seg-divider" aria-hidden="true">|</span>
+          <button type="button" class="seg-btn" data-temp-unit="F" id="unitFBtn">°F</button>
+        </div>
+
+        <div class="segmented-pill" role="group" aria-label="Rainfall unit">
+          <button type="button" class="seg-btn active" data-rain-unit="mm" id="unitMmBtn">mm</button>
+          <span class="seg-divider" aria-hidden="true">|</span>
+          <button type="button" class="seg-btn" data-rain-unit="in" id="unitInBtn">in</button>
+        </div>
+
+        <button
+          type="button"
+          id="themeToggleBtn"
+          class="theme-btn"
+          title="Switch Light / Dark theme"
+          aria-label="Switch Light or Dark theme"
+        >
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="4.2" stroke="currentColor" stroke-width="2" />
+            <path d="M12 2.5V4.8M12 19.2V21.5M4.8 12H2.5M21.5 12H19.2M5.6 5.6L7.2 7.2M16.8 16.8L18.4 18.4M18.4 5.6L16.8 7.2M7.2 16.8L5.6 18.4" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M20.2 14.8A8.5 8.5 0 0 1 9.2 3.8a8.5 8.5 0 1 0 11 11Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+          </svg>
+          <span class="theme-label" id="themeToggleLabel">Dark</span>
+        </button>
+      </div>
+    </header>
+
+    <div id="statusBanner" class="status-banner hidden" role="status" aria-live="polite"></div>
+
+    <!-- Main 2-Focus Dashboard -->
+    <main class="dashboard-grid">
+      <!-- SECTION 1: WEATHER FORECAST -->
+      <section class="dashboard-col" aria-labelledby="forecastHeading">
+        <div class="section-header">
+          <h1 class="section-title" id="forecastHeading">WEATHER FORECAST</h1>
+          <span class="section-tag" id="forecastUpdatedTag">Live</span>
+        </div>
+
+        <!-- Current Weather Hero Card -->
+        <article class="glass-card hero-card" id="currentWeatherCard">
+          <div class="hero-left">
+            <div class="hero-location-block">
+              <div class="city-title-row">
+                <h2 class="city-name" id="locationTitle">Raipur, IN</h2>
+                <span class="cg-region-badge" id="cgRegionBadge">Chhattisgarh • Central Plains</span>
+              </div>
+              <p class="local-time" id="localDateTime">Loading local time...</p>
+            </div>
+
+            <div class="hero-temp-row">
+              <span class="hero-temp" id="currentTemp">--°C</span>
+            </div>
+
+            <div class="hero-condition-row">
+              <span class="condition-text" id="conditionText">Fetching forecast...</span>
+              <span class="feels-like" id="feelsLikeTemp">Feels like --°</span>
+            </div>
+          </div>
+
+          <div class="hero-right">
+            <div class="hero-icon-stage" id="currentWeatherIcon" aria-hidden="true"></div>
+            <div class="hero-stats">
+              <div class="stat-item">
+                <span class="stat-label">High / Low</span>
+                <span class="stat-value" id="highLowVal">--° / --°</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">Wind</span>
+                <span class="stat-value" id="windVal">-- km/h</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">Humidity</span>
+                <span class="stat-value" id="humidityVal">--%</span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Hourly Weather Forecast -->
+        <article class="glass-card hourly-card" id="hourlyForecastCard">
+          <div class="card-header-row">
+            <h3 class="card-title">Hourly Forecast</h3>
+            <div class="hourly-nav">
+              <span class="card-subtitle">Next 24 Hours</span>
+              <button type="button" class="mini-nav-btn" id="hourlyPrevBtn" aria-label="Scroll hourly forecast left">&lsaquo;</button>
+              <button type="button" class="mini-nav-btn" id="hourlyNextBtn" aria-label="Scroll hourly forecast right">&rsaquo;</button>
+            </div>
+          </div>
+          <div class="hourly-strip" id="hourlyStrip" tabindex="0" aria-label="Hourly weather forecast"></div>
+        </article>
+
+        <!-- 7-Day Weather Forecast -->
+        <article class="glass-card daily-card" id="dailyForecastCard">
+          <div class="card-header-row">
+            <h3 class="card-title">7-Day Weather Forecast</h3>
+            <span class="card-subtitle">Temp Range &amp; Early Rain Chance</span>
+          </div>
+          <div class="daily-list" id="dailyForecastList"></div>
+        </article>
+      </section>
+
+      <!-- SECTION 2: RAIN PREDICTION -->
+      <section class="dashboard-col" aria-labelledby="rainHeading">
+        <div class="section-header">
+          <h2 class="section-title" id="rainHeading">RAIN PREDICTION</h2>
+          <span class="section-tag" id="rainSourceTag">Nowcast &amp; 7-Day</span>
+        </div>
+
+        <!-- Rain Status Alert Card -->
+        <article class="glass-card rain-alert-card" id="rainAlertCard">
+          <div class="rain-alert-main">
+            <div class="rain-alert-top">
+              <h3 class="card-title">Rain Status Alert</h3>
+              <p class="rain-alert-sub" id="rainAlertSubtext">Analyzing local precipitation timing...</p>
+            </div>
+            <div class="rain-status-pill state-dry" id="rainAlertPill">
+              <span class="pulse-dot" aria-hidden="true"></span>
+              <span id="rainAlertBadgeText">CHECKING RAIN STATUS...</span>
+            </div>
+          </div>
+
+          <div class="rain-alert-metrics">
+            <div class="rain-metric-box">
+              <span class="stat-label">Expected Rainfall (24h)</span>
+              <span class="rain-metric-val" id="expectedRainfallVal">-- mm</span>
+            </div>
+            <div class="rain-metric-box">
+              <span class="stat-label">Peak Rain Window</span>
+              <span class="rain-metric-val" id="peakRainWindowVal">--</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- Rain Probability & Intensity Graph -->
+        <article class="glass-card rain-graph-card" id="rainGraphCard">
+          <div class="card-header-row">
+            <h3 class="card-title">Rain Probability &amp; Intensity Graph</h3>
+            <div class="graph-controls">
+              <div class="graph-legend">
+                <span class="legend-item"><i class="dot-prob"></i>Chance %</span>
+                <span class="legend-item"><i class="dot-int"></i>Intensity</span>
+              </div>
+              <div class="range-switch" role="group" aria-label="Rain graph time range">
+                <button type="button" class="range-btn active" data-hours="12" id="range12Btn">12h</button>
+                <button type="button" class="range-btn" data-hours="24" id="range24Btn">24h</button>
+              </div>
+            </div>
+          </div>
+          <div class="chart-stage">
+            <canvas id="rainChartCanvas" aria-label="Hourly rain probability and intensity chart"></canvas>
+            <div id="chartTooltip" class="chart-tooltip hidden" role="status"></div>
+          </div>
+        </article>
+
+        <!-- Early Rain Prediction for Coming 7 Days -->
+        <article class="glass-card weekly-rain-card" id="weeklyRainCard">
+          <div class="card-header-row">
+            <h3 class="card-title">7-Day Early Rain Prediction</h3>
+            <span class="weekly-rain-summary" id="weeklyRainBadge">Analyzing 7-day outlook...</span>
+          </div>
+          <div class="weekly-rain-grid" id="weeklyRainGrid"></div>
+        </article>
+
+        <!-- Live Rain Radar Map -->
+        <article class="glass-card radar-card" id="radarMapCard">
+          <div class="card-header-row">
+            <h3 class="card-title">Live Rain Radar Map</h3>
+            <div class="radar-meta-group">
+              <div class="radar-legend" aria-label="Radar rainfall scale">
+                <span>Light</span>
+                <span class="radar-scale-bar" aria-hidden="true"></span>
+                <span>Heavy</span>
+              </div>
+              <span class="radar-status-pill" id="radarStatusBadge">Loading radar...</span>
+            </div>
+          </div>
+
+          <div class="radar-viewport">
+            <div id="radarMap" aria-label="Interactive precipitation radar map"></div>
+            <div id="radarEmptyOverlay" class="radar-overlay hidden"></div>
+          </div>
+
+          <div class="radar-controls">
+            <button type="button" id="radarPlayBtn" class="radar-play-btn" aria-label="Play or pause rain radar animation">
+              <svg id="radarPlayIcon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M8 5.5v13l11-6.5-11-6.5Z" />
+              </svg>
+              <svg id="radarPauseIcon" class="hidden" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <rect x="6" y="5" width="4" height="14" rx="1" />
+                <rect x="14" y="5" width="4" height="14" rx="1" />
+              </svg>
+            </button>
+            <span class="radar-time-label" id="radarFrameTime">--:--</span>
+            <input
+              type="range"
+              id="radarScrubber"
+              class="radar-scrubber"
+              min="0"
+              max="0"
+              value="0"
+              aria-label="Radar frame timeline"
+            />
+            <span class="radar-offset-label" id="radarOffsetLabel">Live</span>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <!-- SECTION 3: PAST MONTH (30-DAY) RAIN ANALYSIS -->
+    <section class="full-section" aria-labelledby="pastMonthHeading">
+      <div class="section-header">
+        <h2 class="section-title" id="pastMonthHeading">PAST MONTH RAIN ANALYSIS (30 DAYS)</h2>
+        <span class="section-tag" id="pastMonthLocationTag">Raipur, IN • Historical 30d</span>
+      </div>
+
+      <article class="glass-card past-month-card" id="pastMonthRainCard">
+        <div class="past-month-layout">
+          <div class="past-month-summary">
+            <div class="card-header-row">
+              <div>
+                <h3 class="card-title">30-Day Rainfall &amp; Dry/Wet Pattern</h3>
+                <p class="card-subtitle" id="pastMonthRangeSub">Analyzing past 30 days of observed precipitation...</p>
+              </div>
+              <span class="weekly-rain-summary" id="pastMonthTrendBadge">Calculating trend...</span>
+            </div>
+
+            <div class="past-kpi-grid">
+              <div class="past-kpi-box">
+                <span class="stat-label">30-Day Total Rain</span>
+                <strong class="past-kpi-val" id="past30TotalVal">-- mm</strong>
+                <span class="past-kpi-sub" id="past30DailyAvgVal">Avg --/day</span>
+              </div>
+              <div class="past-kpi-box">
+                <span class="stat-label">Rainy Days (&ge;0.2 mm)</span>
+                <strong class="past-kpi-val" id="past30RainyDaysVal">-- / 30</strong>
+                <span class="past-kpi-sub" id="past30SeveritySub">Light / Mod / Heavy</span>
+              </div>
+              <div class="past-kpi-box">
+                <span class="stat-label">Wettest Single Day</span>
+                <strong class="past-kpi-val" id="past30PeakDayVal">-- mm</strong>
+                <span class="past-kpi-sub" id="past30PeakDateVal">--</span>
+              </div>
+              <div class="past-kpi-box">
+                <span class="stat-label">Longest Dry Streak</span>
+                <strong class="past-kpi-val" id="past30DryStreakVal">-- days</strong>
+                <span class="past-kpi-sub" id="past30CompareSub">vs next 7d outlook</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="past-month-chart-wrap">
+            <div class="past-chart-header">
+              <span class="card-subtitle">Daily Precipitation Volume (Dashed = 30-day avg)</span>
+              <div class="graph-legend">
+                <span class="legend-item"><i class="dot-light"></i>Light</span>
+                <span class="legend-item"><i class="dot-mod"></i>Mod</span>
+                <span class="legend-item"><i class="dot-heavy"></i>Heavy</span>
+              </div>
+            </div>
+            <div class="past-chart-stage">
+              <canvas id="pastMonthChartCanvas" aria-label="Past 30-day daily rainfall chart"></canvas>
+              <div id="pastChartTooltip" class="chart-tooltip hidden" role="status"></div>
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- SECTION 4: CHHATTISGARH DETAILED RAIN ANALYSIS & BEST RECOGNITION -->
+    <section class="full-section" aria-labelledby="cgSpotlightHeading">
+      <div class="section-header">
+        <div class="cg-heading-group">
+          <h2 class="section-title" id="cgSpotlightHeading">CHHATTISGARH DETAILED RAIN ANALYSIS &amp; RECOGNITION</h2>
+          <span class="cg-priority-pill">Priority Regional Recognition</span>
+        </div>
+        <div class="cg-header-actions">
+          <div class="zone-filter-group" role="group" aria-label="Filter Chhattisgarh agro-climatic zones">
+            <button type="button" class="zone-filter-btn active" data-zone="all">All (12)</button>
+            <button type="button" class="zone-filter-btn" data-zone="central-plains">Central Plains</button>
+            <button type="button" class="zone-filter-btn" data-zone="northern-hills">Northern Hills</button>
+            <button type="button" class="zone-filter-btn" data-zone="southern-plateau">Southern Plateau</button>
+          </div>
+          <button type="button" id="focusCgRadarBtn" class="cg-action-btn">
+            Center Radar on CG
+          </button>
+        </div>
+      </div>
+
+      <article class="glass-card cg-spotlight-card" id="cgSpotlightCard">
+        <!-- State Recognition Insights Banner -->
+        <div class="cg-insights-strip" id="cgInsightsStrip">
+          <div class="cg-insight-pill">
+            <span class="stat-label">Statewide 30d Average</span>
+            <strong class="cg-insight-val" id="cgStateAvg30Val">-- mm</strong>
+          </div>
+          <div class="cg-insight-pill">
+            <span class="stat-label">Wettest District (Past 30d)</span>
+            <strong class="cg-insight-val" id="cgWettestDistrictVal">--</strong>
+          </div>
+          <div class="cg-insight-pill">
+            <span class="stat-label">Driest District (Past 30d)</span>
+            <strong class="cg-insight-val" id="cgDriestDistrictVal">--</strong>
+          </div>
+          <div class="cg-insight-pill">
+            <span class="stat-label">Next 7-Day Early Rain Leader</span>
+            <strong class="cg-insight-val" id="cgRainLeaderVal">--</strong>
+          </div>
+        </div>
+
+        <p class="cg-pattern-summary" id="cgPatternSummary">
+          Syncing real-time forecast, past 30-day rainfall, and 7-day early rain outlook across 12 Chhattisgarh districts...
+        </p>
+
+        <!-- 3 Agro-Climatic Zone Recognition Cards -->
+        <div class="cg-zones-grid" id="cgZonesGrid"></div>
+
+        <!-- 12-District Interactive Chhattisgarh Matrix -->
+        <div class="cg-district-header">
+          <h3 class="card-title">Chhattisgarh District-Level Breakdown</h3>
+          <span class="card-subtitle">Click any district to inspect its full hourly forecast, 30-day history &amp; radar</span>
+        </div>
+        <div class="cg-districts-grid" id="cgDistrictsGrid"></div>
+      </article>
+    </section>
+
+    <!-- Minimal Footer -->
+    <footer class="site-footer" id="top">
+      <p>Weather Forecast, Rain Prediction, Past 30-Day Analysis &amp; Chhattisgarh Recognition &bull; Open-Meteo &amp; RainViewer</p>
+    </footer>
+  </div>
+</body>
+</html>
